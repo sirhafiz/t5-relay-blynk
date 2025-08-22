@@ -1,0 +1,55 @@
+// Blynk 2.0 credentials (from your input)
+#define BLYNK_TEMPLATE_ID "xxxxxxx"
+#define BLYNK_TEMPLATE_NAME "xxxxx"
+#define BLYNK_AUTH_TOKEN "xxxxxxxx"
+
+// Include necessary libraries
+#include <WiFi.h>
+#include <WiFiClient.h>
+#include <BlynkSimpleEsp32.h>
+#include <WiFiManager.h>  // For WiFi Manager
+
+
+
+// Define relay pin
+#define RELAY_PIN 13  // GPIO 13 for relay (active LOW)
+
+// Blynk virtual pin handler for V0 (switch in app)
+BLYNK_WRITE(V0) {
+  int value = param.asInt();  // Get value from Blynk (0 = OFF, 1 = ON)
+  if (value == 1) {
+    digitalWrite(RELAY_PIN, LOW);  // Turn relay ON (active LOW)
+    Serial.println("Relay ON");
+  } else {
+    digitalWrite(RELAY_PIN, HIGH);  // Turn relay OFF
+    Serial.println("Relay OFF");
+  }
+}
+
+void setup() {
+  // Initialize serial for debugging
+  Serial.begin(115200);
+  
+  // Set relay pin as output and initial state OFF
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, HIGH);  // OFF initially (active LOW)
+  
+  // WiFiManager setup
+  WiFiManager wm;
+  wm.setTimeout(180);  // Timeout for config portal (3 minutes)
+  
+  // Try to connect to WiFi, if fails, open config portal
+  if (!wm.autoConnect("ESP32_Relay_AP")) {  // AP name for config mode
+    Serial.println("Failed to connect WiFi. Restarting...");
+    ESP.restart();
+  }
+  
+  Serial.println("WiFi connected! IP: " + WiFi.localIP().toString());
+  
+  // Initialize Blynk with credentials
+  Blynk.begin(BLYNK_AUTH_TOKEN, WiFi.SSID().c_str(), WiFi.psk().c_str());
+}
+
+void loop() {
+  Blynk.run();  // Handle Blynk communication
+}
